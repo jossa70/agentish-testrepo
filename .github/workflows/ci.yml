@@ -13,3 +13,8 @@ jobs:
         run: sleep 60
       - name: Röd om fail-ci finns
         run: test ! -e fail-ci
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tester
+        run: python -m unittest discover -s tests -t . -v
