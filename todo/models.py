@@ -1,5 +1,19 @@
 """Datamodellen för en uppgift."""
-from dataclasses import asdict, dataclass
+import re
+from dataclasses import dataclass
+from datetime import date
+
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def parse_due_date(text: str) -> date:
+    """Tolkar ett datum på formatet ÅÅÅÅ-MM-DD."""
+    if _DATE_RE.match(text):
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            pass
+    raise ValueError(f"Ogiltigt datum: {text} (förväntade ÅÅÅÅ-MM-DD)")
 
 
 @dataclass
@@ -7,10 +21,22 @@ class Task:
     id: int
     title: str
     done: bool = False
+    due: date | None = None
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return {
+            "id": self.id,
+            "title": self.title,
+            "done": self.done,
+            "due": self.due.isoformat() if self.due else None,
+        }
 
     @classmethod
     def from_dict(cls, data: dict) -> "Task":
-        return cls(id=data["id"], title=data["title"], done=data.get("done", False))
+        due = data.get("due")
+        return cls(
+            id=data["id"],
+            title=data["title"],
+            done=data.get("done", False),
+            due=date.fromisoformat(due) if due else None,
+        )

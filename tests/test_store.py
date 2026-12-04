@@ -1,5 +1,7 @@
+import json
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 from todo.store import TaskNotFound, TaskStore
@@ -38,3 +40,28 @@ class TaskStoreTest(unittest.TestCase):
     def test_unknown_id_raises(self):
         with self.assertRaises(TaskNotFound):
             self.store.complete(42)
+
+    def test_load_without_due_key(self):
+        self.store.path.write_text(
+            json.dumps([{"id": 1, "title": "Handla", "done": False}]), encoding="utf-8"
+        )
+        tasks = self.store.load()
+        self.assertEqual(len(tasks), 1)
+        self.assertEqual((tasks[0].id, tasks[0].title), (1, "Handla"))
+        self.assertIsNone(tasks[0].due)
+
+    def test_add_with_due_persists(self):
+        self.store.add("Handla", due=date(2026, 12, 24))
+        self.assertEqual(self.store.load()[0].due, date(2026, 12, 24))
+        self.assertIn("2026-12-24", self.store.path.read_text(encoding="utf-8"))
+
+    def test_set_due_changes_and_clears(self):
+        self.store.add("Handla")
+        self.store.set_due(1, date(2026, 1, 5))
+        self.assertEqual(self.store.load()[0].due, date(2026, 1, 5))
+        self.store.set_due(1, None)
+        self.assertIsNone(self.store.load()[0].due)
+
+    def test_set_due_unknown_id(self):
+        with self.assertRaises(TaskNotFound):
+            self.store.set_due(42, date(2026, 1, 5))
