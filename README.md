@@ -14,6 +14,7 @@ python -m todo add "Handla mjölk"
 python -m todo list            # öppna uppgifter
 python -m todo list --all      # även klara
 python -m todo done 1
+python -m todo undone 1        # öppna en klar uppgift igen
 python -m todo remove 1
 ```
 

@@ -23,6 +23,9 @@ def build_parser() -> argparse.ArgumentParser:
     done = sub.add_parser("done", help="Markera en uppgift som klar")
     done.add_argument("id", type=int)
 
+    undone = sub.add_parser("undone", help="Öppna en klar uppgift igen")
+    undone.add_argument("id", type=int)
+
     rm = sub.add_parser("remove", help="Ta bort en uppgift")
     rm.add_argument("id", type=int)
     return parser
@@ -49,6 +52,9 @@ def main(argv: list[str] | None = None, out=sys.stdout, err=sys.stderr) -> int:
         elif args.command == "done":
             task = store.complete(args.id)
             print(f"Klar: {task.id}: {task.title}", file=out)
+        elif args.command == "undone":
+            task = store.reopen(args.id)
+            print(f"Öppnad igen: {task.id}: {task.title}", file=out)
         elif args.command == "remove":
             task = store.remove(args.id)
             print(f"Tog bort {task.id}: {task.title}", file=out)
