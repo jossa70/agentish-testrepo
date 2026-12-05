@@ -3,12 +3,12 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def parse_due_date(text: str) -> date:
     """Tolkar ett datum på formatet ÅÅÅÅ-MM-DD."""
-    if _DATE_RE.match(text):
+    if _DATE_RE.fullmatch(text):
         try:
             return date.fromisoformat(text)
         except ValueError:
