@@ -52,6 +52,9 @@ class TaskStore:
         self.save(tasks)
         return task
 
+    def overdue(self, today: date) -> list[Task]:
+        return [t for t in self.load() if t.due is not None and t.due < today and not t.done]
+
     def remove(self, task_id: int) -> Task:
         tasks = self.load()
         task = self._find(tasks, task_id)

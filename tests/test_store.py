@@ -65,3 +65,15 @@ class TaskStoreTest(unittest.TestCase):
     def test_set_due_unknown_id(self):
         with self.assertRaises(TaskNotFound):
             self.store.set_due(42, date(2026, 1, 5))
+
+    def test_overdue_returns_only_past_due(self):
+        self.store.add("A", due=date(2026, 1, 5))
+        self.store.add("B", due=date(2026, 2, 1))
+        self.store.add("C")
+        self.assertEqual([t.id for t in self.store.overdue(date(2026, 1, 10))], [1])
+
+    def test_overdue_excludes_done_and_today(self):
+        self.store.add("A", due=date(2026, 1, 5))
+        self.store.add("B", due=date(2026, 1, 10))
+        self.store.complete(1)
+        self.assertEqual(self.store.overdue(date(2026, 1, 10)), [])
