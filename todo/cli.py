@@ -25,6 +25,9 @@ def build_parser() -> argparse.ArgumentParser:
     done = sub.add_parser("done", help="Markera en uppgift som klar")
     done.add_argument("id", type=int)
 
+    undone = sub.add_parser("undone", help="Öppna en klar uppgift igen")
+    undone.add_argument("id", type=int)
+
     due = sub.add_parser("due", help="Sätt eller ta bort förfallodatum")
     due.add_argument("id", type=int)
     due.add_argument("date", nargs="?", metavar="datum", help="ÅÅÅÅ-MM-DD")
@@ -58,6 +61,9 @@ def main(argv: list[str] | None = None, out=sys.stdout, err=sys.stderr) -> int:
         elif args.command == "done":
             task = store.complete(args.id)
             print(f"Klar: {task.id}: {task.title}", file=out)
+        elif args.command == "undone":
+            task = store.reopen(args.id)
+            print(f"Öppnad igen: {task.id}: {task.title}", file=out)
         elif args.command == "due":
             if (args.date is None) == (not args.clear):
                 raise ValueError("Ange antingen ett datum eller --clear")

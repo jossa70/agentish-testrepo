@@ -17,6 +17,7 @@ python -m todo add "Handla" --due 2026-12-24   # med förfallodatum
 python -m todo due 1 2026-12-31                # ändra förfallodatum
 python -m todo due 1 --clear                   # ta bort förfallodatum
 python -m todo done 1
+python -m todo undone 1        # öppna en klar uppgift igen
 python -m todo remove 1
 ```
 

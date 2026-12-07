@@ -45,6 +45,13 @@ class TaskStore:
         self.save(tasks)
         return task
 
+    def reopen(self, task_id: int) -> Task:
+        tasks = self.load()
+        task = self._find(tasks, task_id)
+        task.done = False
+        self.save(tasks)
+        return task
+
     def set_due(self, task_id: int, due: date | None) -> Task:
         tasks = self.load()
         task = self._find(tasks, task_id)
