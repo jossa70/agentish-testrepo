@@ -32,6 +32,21 @@ class TaskStoreTest(unittest.TestCase):
         self.store.complete(1)
         self.assertTrue(self.store.load()[0].done)
 
+    def test_reopen_marks_done_task_open_and_persists(self):
+        self.store.add("Handla")
+        self.store.complete(1)
+        task = self.store.reopen(1)
+        self.assertFalse(task.done)
+        self.assertFalse(TaskStore(self.store.path).load()[0].done)
+
+    def test_reopen_open_task_stays_open(self):
+        self.store.add("Handla")
+        self.assertFalse(self.store.reopen(1).done)
+
+    def test_reopen_unknown_id_raises(self):
+        with self.assertRaises(TaskNotFound):
+            self.store.reopen(99)
+
     def test_remove_deletes_task(self):
         self.store.add("Handla")
         self.store.remove(1)
