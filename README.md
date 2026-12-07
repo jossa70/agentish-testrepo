@@ -13,6 +13,9 @@ En liten att göra-lista på kommandoraden, utan beroenden utöver Python 3.11+.
 python -m todo add "Handla mjölk"
 python -m todo list            # öppna uppgifter
 python -m todo list --all      # även klara
+python -m todo add "Handla" --due 2026-12-24   # med förfallodatum
+python -m todo due 1 2026-12-31                # ändra förfallodatum
+python -m todo due 1 --clear                   # ta bort förfallodatum
 python -m todo done 1
 python -m todo remove 1
 ```
