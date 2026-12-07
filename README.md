@@ -21,6 +21,10 @@ python -m todo undone 1        # öppna en klar uppgift igen
 python -m todo remove 1
 ```
 
+`list` visar förfallodatum som `(förfaller ÅÅÅÅ-MM-DD)` och lägger till `, FÖRSENAD` för öppna
+uppgifter vars datum har passerat. Öppna uppgifter sorteras på förfallodatum (utan datum sist,
+därefter id); med `--all` kommer klara uppgifter sist i id-ordning.
+
 Uppgifterna sparas i `todo.json` (ändra med `--file` eller `TODO_FILE`).
 
 ```bash

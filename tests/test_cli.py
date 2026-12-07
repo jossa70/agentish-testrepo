@@ -1,4 +1,5 @@
 import io
+import json
 import tempfile
 import unittest
 from datetime import date
@@ -16,9 +17,9 @@ class CliTest(unittest.TestCase):
     def tearDown(self):
         self.dir.cleanup()
 
-    def run_cli(self, *args):
+    def run_cli(self, *args, today=date(2026, 12, 1)):
         out, err = io.StringIO(), io.StringIO()
-        code = main(["--file", self.file, *args], out=out, err=err)
+        code = main(["--file", self.file, *args], out=out, err=err, today=today)
         return code, out.getvalue(), err.getvalue()
 
     def test_add_and_list(self):
@@ -104,3 +105,50 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(err.startswith("Fel:"))
         self.assertIsNone(self._due_of())
+
+    def write(self, *tasks):
+        with open(self.file, "w", encoding="utf-8") as f:
+            json.dump(list(tasks), f)
+
+    def test_due_shown(self):  # AC1
+        self.write({"id": 1, "title": "Handla", "done": False, "due": "2026-12-24"})
+        self.assertEqual(self.run_cli("list")[1], "[ ] 1: Handla (förfaller 2026-12-24)\n")
+
+    def test_overdue_flagged(self):  # AC2
+        self.write({"id": 1, "title": "Handla", "done": False, "due": "2026-12-24"})
+        out = self.run_cli("list", today=date(2026, 12, 25))[1]
+        self.assertEqual(out, "[ ] 1: Handla (förfaller 2026-12-24, FÖRSENAD)\n")
+
+    def test_done_not_overdue(self):  # AC3
+        self.write({"id": 1, "title": "Handla", "done": True, "due": "2026-12-24"})
+        out = self.run_cli("list", "--all", today=date(2026, 12, 25))[1]
+        self.assertEqual(out, "[x] 1: Handla (förfaller 2026-12-24)\n")
+
+    def test_due_today_not_overdue(self):  # AC4
+        self.write({"id": 1, "title": "Handla", "done": False, "due": "2026-12-24"})
+        out = self.run_cli("list", today=date(2026, 12, 24))[1]
+        self.assertNotIn("FÖRSENAD", out)
+
+    def test_sort_open_by_due(self):  # AC5
+        self.write(
+            {"id": 1, "title": "a", "done": False, "due": None},
+            {"id": 2, "title": "b", "done": False, "due": "2026-03-01"},
+            {"id": 3, "title": "c", "done": False, "due": "2026-01-15"},
+            {"id": 4, "title": "d", "done": False, "due": None},
+        )
+        lines = self.run_cli("list")[1].splitlines()
+        self.assertEqual([l.split(":")[0] for l in lines], ["[ ] 3", "[ ] 2", "[ ] 1", "[ ] 4"])
+
+    def test_done_after_open_with_all(self):  # AC6
+        self.write(
+            {"id": 1, "title": "a", "done": True, "due": "2026-01-01"},
+            {"id": 2, "title": "b", "done": False, "due": None},
+        )
+        lines = self.run_cli("list", "--all")[1].splitlines()
+        self.assertTrue(lines[0].startswith("[ ] 2"))
+        self.assertTrue(lines[1].startswith("[x] 1"))
+
+    def test_old_format_without_due(self):  # AC7
+        self.write({"id": 1, "title": "Handla", "done": False})
+        code, out, _ = self.run_cli("list")
+        self.assertEqual((code, out), (0, "[ ] 1: Handla\n"))
