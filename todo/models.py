@@ -40,3 +40,8 @@ class Task:
             done=data.get("done", False),
             due=date.fromisoformat(due) if due else None,
         )
+
+
+def is_overdue(task: Task, today: date) -> bool:
+    """En uppgift är försenad när förfallodatumet passerat och den inte är klar."""
+    return task.due is not None and task.due < today and not task.done

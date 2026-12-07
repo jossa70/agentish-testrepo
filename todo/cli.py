@@ -2,8 +2,10 @@
 import argparse
 import os
 import sys
+from datetime import date
 from pathlib import Path
 
+from todo.models import is_overdue
 from todo.store import TaskNotFound, TaskStore
 
 DEFAULT_FILE = "todo.json"
@@ -31,12 +33,28 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def format_task(task) -> str:
+def format_task(task, today: date) -> str:
     mark = "x" if task.done else " "
-    return f"[{mark}] {task.id}: {task.title}"
+    line = f"[{mark}] {task.id}: {task.title}"
+    if task.due is not None:
+        flag = ", FÖRSENAD" if is_overdue(task, today) else ""
+        line += f" (förfaller {task.due.isoformat()}{flag})"
+    return line
 
 
-def main(argv: list[str] | None = None, out=sys.stdout, err=sys.stderr) -> int:
+def sort_tasks(tasks: list) -> list:
+    """Öppna uppgifter efter förfallodatum (utan datum sist) och id, därefter klara i id-ordning."""
+    open_tasks = sorted(
+        (t for t in tasks if not t.done),
+        key=lambda t: (t.due is None, t.due or date.min, t.id),
+    )
+    done_tasks = sorted((t for t in tasks if t.done), key=lambda t: t.id)
+    return open_tasks + done_tasks
+
+
+def main(argv: list[str] | None = None, out=sys.stdout, err=sys.stderr,
+         today: date | None = None) -> int:
+    today = today or date.today()
     args = build_parser().parse_args(argv)
     store = TaskStore(Path(args.file or os.environ.get("TODO_FILE", DEFAULT_FILE)))
     try:
@@ -44,11 +62,11 @@ def main(argv: list[str] | None = None, out=sys.stdout, err=sys.stderr) -> int:
             task = store.add(args.title)
             print(f"La till {task.id}: {task.title}", file=out)
         elif args.command == "list":
-            tasks = [t for t in store.load() if args.all or not t.done]
+            tasks = sort_tasks([t for t in store.load() if args.all or not t.done])
             if not tasks:
                 print("Inga uppgifter", file=out)
             for task in tasks:
-                print(format_task(task), file=out)
+                print(format_task(task, today), file=out)
         elif args.command == "done":
             task = store.complete(args.id)
             print(f"Klar: {task.id}: {task.title}", file=out)
