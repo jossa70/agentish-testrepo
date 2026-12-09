@@ -22,6 +22,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     lst = sub.add_parser("list", help="Lista uppgifter")
     lst.add_argument("--all", action="store_true", help="Visa även klara uppgifter")
+    lst.add_argument("--overdue", action="store_true", help="Visa bara försenade uppgifter")
+    lst.add_argument("--due-before", metavar="ÅÅÅÅ-MM-DD",
+                     help="Visa bara uppgifter med förfallodatum före datumet")
 
     done = sub.add_parser("done", help="Markera en uppgift som klar")
     done.add_argument("id", type=int)
@@ -70,7 +73,13 @@ def main(argv: list[str] | None = None, out=sys.stdout, err=sys.stderr,
             suffix = f" (förfaller {due.isoformat()})" if due else ""
             print(f"La till {task.id}: {task.title}{suffix}", file=out)
         elif args.command == "list":
-            tasks = sort_tasks([t for t in store.load() if args.all or not t.done])
+            tasks = [t for t in store.load() if args.all or not t.done]
+            if args.overdue:
+                tasks = [t for t in tasks if is_overdue(t, today)]
+            if args.due_before is not None:
+                limit = parse_due_date(args.due_before)
+                tasks = [t for t in tasks if t.due is not None and t.due < limit]
+            tasks = sort_tasks(tasks)
             if not tasks:
                 print("Inga uppgifter", file=out)
             for task in tasks:

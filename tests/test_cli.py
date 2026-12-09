@@ -152,3 +152,46 @@ class CliTest(unittest.TestCase):
         self.write({"id": 1, "title": "Handla", "done": False})
         code, out, _ = self.run_cli("list")
         self.assertEqual((code, out), (0, "[ ] 1: Handla\n"))
+
+    def seed_filter(self):
+        self.write(
+            {"id": 1, "title": "a", "done": False, "due": "2026-06-01"},
+            {"id": 2, "title": "b", "done": False, "due": "2026-06-20"},
+            {"id": 3, "title": "c", "done": False},
+            {"id": 4, "title": "d", "done": True, "due": "2026-05-01"},
+        )
+
+    def filter_ids(self, *args):
+        code, out, _ = self.run_cli("list", *args, today=date(2026, 6, 10))
+        self.assertEqual(code, 0)
+        return [line.split(":")[0] for line in out.splitlines()]
+
+    def test_filter_overdue(self):  # AC1
+        self.seed_filter()
+        self.assertEqual(self.filter_ids("--overdue"), ["[ ] 1"])
+
+    def test_filter_due_before_strict(self):  # AC2
+        self.seed_filter()
+        self.assertEqual(self.filter_ids("--due-before", "2026-06-20"), ["[ ] 1"])
+
+    def test_filter_due_before_with_all(self):  # AC3
+        self.seed_filter()
+        self.assertEqual(
+            self.filter_ids("--all", "--due-before", "2026-06-20"), ["[ ] 1", "[x] 4"])
+
+    def test_filter_overdue_none_matches(self):  # AC4
+        self.write({"id": 1, "title": "a", "done": False})
+        code, out, _ = self.run_cli("list", "--overdue", today=date(2026, 6, 10))
+        self.assertEqual((code, out), (0, "Inga uppgifter\n"))
+
+    def test_filter_due_before_invalid_date(self):  # AC5
+        code, _, err = self.run_cli("list", "--due-before", "2026-02-30")
+        self.assertEqual(code, 1)
+        self.assertTrue(err.startswith("Fel: Ogiltigt datum: 2026-02-30"))
+
+    def test_filter_combined(self):  # AC6
+        self.write(
+            {"id": 1, "title": "a", "done": False, "due": "2026-06-01"},
+            {"id": 2, "title": "b", "done": False, "due": "2026-05-01"},
+        )
+        self.assertEqual(self.filter_ids("--overdue", "--due-before", "2026-05-15"), ["[ ] 2"])
